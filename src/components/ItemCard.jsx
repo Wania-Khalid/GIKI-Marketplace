@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MapPin } from 'lucide-react';
+import { Heart, PackageOpen } from 'lucide-react';
 import { useMarketplace } from '../context/MarketplaceContext';
 
 export default function ItemCard({ item }) {
@@ -13,13 +13,7 @@ export default function ItemCard({ item }) {
       {/* 1. Upper Product Image Box (Dribbble soft tinted container) */}
       <div className="relative aspect-square sm:aspect-[4/3] w-full bg-[#EEF2F7] rounded-2xl sm:rounded-3xl overflow-hidden p-3 sm:p-4 flex items-center justify-center transition-transform duration-200 group-hover:scale-[1.02]">
         
-        {/* Product Image */}
-        <img
-          src={item.image}
-          alt={item.title}
-          loading="lazy"
-          className="w-full h-full object-cover rounded-xl sm:rounded-2xl mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
-        />
+        <PackageOpen className="w-12 h-12 text-brand/60 stroke-[1.4]" />
 
         {/* Condition pill */}
         {item.isNew ? (
@@ -37,13 +31,9 @@ export default function ItemCard({ item }) {
       {/* 2. Content Details below image */}
       <div className="pt-3 px-1 flex flex-col gap-1">
         
-        {/* Time Ago & GIKI Meetup Location */}
+        {/* Listing date */}
         <div className="flex items-center justify-between text-[11px] font-medium text-navy-muted">
-          <span>{item.timeAgo || item.createdAt}</span>
-          <span className="flex items-center gap-0.5 truncate max-w-[120px]">
-            <MapPin className="w-3 h-3 text-coral flex-shrink-0" />
-            <span className="truncate">{item.campusLocation}</span>
-          </span>
+          <span>{item.createdAt || 'Recently added'}</span>
         </div>
 
         {/* Title & Size row */}
@@ -55,11 +45,6 @@ export default function ItemCard({ item }) {
             {item.title}
           </Link>
 
-          {item.size && (
-            <span className="text-xs font-semibold text-navy-muted flex-shrink-0">
-              {item.size}
-            </span>
-          )}
         </div>
 
         {/* Price in PKR Rupees & Heart Row */}

@@ -1,273 +1,71 @@
-export const categories = [
-  {
-    id: "books",
-    name: "Textbooks & Guides",
-    shortName: "Books",
-    description: "Calculus, DLD, Circuit Analysis, and semester notes",
-    icon: "BookOpen",
-    color: "#3B82F6",
-    bgLight: "#EFF6FF",
-    count: 38
+const categoryStyles = {
+  books: {
+    shortName: 'Books',
+    description: 'Textbooks, course books, and study guides',
+    icon: 'BookOpen',
+    color: '#3B82F6',
+    bgLight: '#EFF6FF'
   },
-  {
-    id: "electronics",
-    name: "Tech & Gadgets",
-    shortName: "Tech",
-    description: "Scientific calculators, laptops, chargers, and tablets",
-    icon: "Laptop",
-    color: "#0EA5E9",
-    bgLight: "#F0F9FF",
-    count: 29
+  electronics: {
+    shortName: 'Electronics',
+    description: 'Electronics and technology',
+    icon: 'Laptop',
+    color: '#0EA5E9',
+    bgLight: '#F0F9FF'
   },
-  {
-    id: "hostel-living",
-    name: "Hostel Essentials",
-    shortName: "Hostel",
-    description: "Desk lamps, room coolers, mini-fridges, and kettles",
-    icon: "Home",
-    color: "#10B981",
-    bgLight: "#ECFDF5",
-    count: 24
+  clothing: {
+    shortName: 'Clothing',
+    description: 'Clothing and accessories',
+    icon: 'Shirt',
+    color: '#F97316',
+    bgLight: '#FFF7ED'
   },
-  {
-    id: "clothing",
-    name: "Batch Wear & Hoodies",
-    shortName: "Wear",
-    description: "GIKI batch hoodies, varsity jackets, and sneakers",
-    icon: "Shirt",
-    color: "#F97316",
-    bgLight: "#FFF7ED",
-    count: 18
-  },
-  {
-    id: "transport",
-    name: "Bikes & Cycles",
-    shortName: "Cycles",
-    description: "Mountain bikes, geared cycles, and locks for campus hills",
-    icon: "Bike",
-    color: "#8B5CF6",
-    bgLight: "#F5F3FF",
-    count: 14
-  },
-  {
-    id: "lab-supplies",
-    name: "Lab & Engineering Kits",
-    shortName: "Labs",
-    description: "Arduino kits, multimeters, drafting boards, and tools",
-    icon: "Gamepad2",
-    color: "#6366F1",
-    bgLight: "#EEF2FF",
-    count: 21
+  furniture: {
+    shortName: 'Furniture',
+    description: 'Furniture and home essentials',
+    icon: 'Home',
+    color: '#10B981',
+    bgLight: '#ECFDF5'
   }
-];
+};
 
-export const initialItems = [
-  {
-    id: "item-1",
-    title: "Casio fx-991EX ClassWiz Scientific Calculator",
-    subtitle: "Original Solar + Battery (GIKI Approved)",
-    price: 4800,
-    size: "Standard",
-    categoryId: "electronics",
-    categoryName: "Tech & Gadgets",
-    condition: "Used - Like New",
-    isNew: false,
-    campusLocation: "TUC (Student Center) Cafe",
-    image: "https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?auto=format&fit=crop&w=700&q=80",
-    description: "Authentic ClassWiz high-resolution calculator. Allowed in all GIKI midterms and finals for Calculus, Linear Algebra, and Numerical Analysis. Perfect screen, no scratches with original slide case.",
+export function normalizeCategory(category) {
+  const slug = String(category.slug);
+  const style = categoryStyles[slug] || {
+    shortName: category.name,
+    description: `Items in ${category.name}`,
+    icon: 'Grid',
+    color: '#4D7BF3',
+    bgLight: '#EFF6FF'
+  };
+
+  return {
+    ...style,
+    apiId: Number(category.id),
+    id: slug,
+    name: category.name,
+    slug
+  };
+}
+
+export function normalizeItem(item) {
+  const categoryId = String(item.category_slug || item.category_id);
+  const createdAt = item.created_at || '';
+
+  return {
+    id: String(item.id),
+    title: item.title,
+    description: item.description,
+    price: Number(item.price),
+    categoryId,
+    categoryName: item.category_name,
+    condition: item.condition,
+    isNew: item.condition === 'New',
+    createdAt,
+    timeAgo: createdAt,
     seller: {
-      name: "Hamza Tariq",
-      email: "hamza.tariq@giki.edu.pk",
-      phone: "+92 301 5429182",
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-      responseTime: "< 10 mins",
-      rating: "4.9",
-      campusRole: "Batch 31 • FCSE (Computer Science)"
-    },
-    createdAt: "2 hours ago",
-    timeAgo: "2 hours ago",
-    isLiked: true
-  },
-  {
-    id: "item-2",
-    title: "GIKI Official Batch 30 Navy Fleece Varsity Hoodie",
-    subtitle: "Embroidered GIK Crest • Size L",
-    price: 2800,
-    size: "L",
-    categoryId: "clothing",
-    categoryName: "Batch Wear & Hoodies",
-    condition: "New",
-    isNew: true,
-    campusLocation: "Hostel 4 Lawn",
-    image: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=700&q=80",
-    description: "Brand new unworn official GIKI Society hoodie. Heavyweight cotton fleece, ultra warm for Topi's winter nights. Gold-embroidered institute crest on front chest.",
-    seller: {
-      name: "Saad Farooq",
-      email: "saad.farooq@giki.edu.pk",
-      phone: "+92 333 9821450",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-      responseTime: "< 20 mins",
-      rating: "5.0",
-      campusRole: "Batch 30 • FME (Mechanical)"
-    },
-    createdAt: "3 hours ago",
-    timeAgo: "3 hours ago",
-    isLiked: false
-  },
-  {
-    id: "item-3",
-    title: "Advanced Engineering Mathematics - Erwin Kreyszig (10th Ed)",
-    subtitle: "Complete Hardcover Textbook for Differential Equations",
-    price: 1600,
-    size: "Hardcover",
-    categoryId: "books",
-    categoryName: "Textbooks & Guides",
-    condition: "Used - Like New",
-    isNew: false,
-    campusLocation: "Central Library Reception",
-    image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=700&q=80",
-    description: "Standard course text for 1st & 2nd year engineering students. Clean binding with all problem sets and solution chapters intact. Can hand over at the Central Library desk.",
-    seller: {
-      name: "Ayesha Malik",
-      email: "ayesha.malik@giki.edu.pk",
-      phone: "+92 345 1192834",
-      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
-      responseTime: "< 15 mins",
-      rating: "4.9",
-      campusRole: "Batch 31 • FEE (Electrical)"
-    },
-    createdAt: "4 hours ago",
-    timeAgo: "4 hours ago",
-    isLiked: false
-  },
-  {
-    id: "item-4",
-    title: "Sohrab 21-Speed Mountain Bike with Front Suspension",
-    subtitle: "Ideal for GIKI Hostel to Academic Slope",
-    price: 16500,
-    size: "26 Inch",
-    categoryId: "transport",
-    categoryName: "Bikes & Cycles",
-    condition: "Used - Good",
-    isNew: false,
-    campusLocation: "Hostel 7 Parking Area",
-    image: "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=700&q=80",
-    description: "Sturdy aluminum geared cycle. Shimano 21-speed gears tuned specifically for climbing up to the Academic Complex from Hostel 7/8. Includes heavy duty steel chain lock.",
-    seller: {
-      name: "Bilal Ahmed",
-      email: "bilal.ahmed@giki.edu.pk",
-      phone: "+92 321 8765432",
-      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
-      responseTime: "< 30 mins",
-      rating: "4.8",
-      campusRole: "Batch 29 • Civil Engineering"
-    },
-    createdAt: "5 hours ago",
-    timeAgo: "5 hours ago",
-    isLiked: true
-  },
-  {
-    id: "item-5",
-    title: "Arduino Complete Sensor Lab Kit + Solderless Breadboard",
-    subtitle: "Includes Uno R3, 30+ Sensors, Jumper Wires & LCD",
-    price: 3800,
-    size: "Complete Kit",
-    categoryId: "lab-supplies",
-    categoryName: "Lab & Engineering Kits",
-    condition: "Used - Like New",
-    isNew: false,
-    campusLocation: "FCSE Lab 3 Corridor",
-    image: "https://images.unsplash.com/photo-1553406830-ef2513450d76?auto=format&fit=crop&w=700&q=80",
-    description: "Complete starter and project kit used for Embedded Systems (ES) and DLD semester projects. Every module tested and working. Comes in transparent divided organizer box.",
-    seller: {
-      name: "Daniyal Shah",
-      email: "daniyal.shah@giki.edu.pk",
-      phone: "+92 312 9012345",
-      avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=200&q=80",
-      responseTime: "< 10 mins",
-      rating: "5.0",
-      campusRole: "Batch 31 • Computer Engineering"
-    },
-    createdAt: "6 hours ago",
-    timeAgo: "6 hours ago",
-    isLiked: false
-  },
-  {
-    id: "item-6",
-    title: "Dawlance Compact Hostel Room Mini Fridge (50L)",
-    subtitle: "Low Voltage Start • Keeps Drinks Ice Cold",
-    price: 18500,
-    size: "50 Liters",
-    categoryId: "hostel-living",
-    categoryName: "Hostel Essentials",
-    condition: "Used - Good",
-    isNew: false,
-    campusLocation: "Hostel 9 Ground Floor",
-    image: "https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=700&q=80",
-    description: "Very quiet compressor, works reliably on hostel electricity without tripping breakers. Keeps water, milk, and snacks fresh during exam weeks. Selling before graduation.",
-    seller: {
-      name: "Usman Khan",
-      email: "usman.khan@giki.edu.pk",
-      phone: "+92 331 4567890",
-      avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80",
-      responseTime: "< 45 mins",
-      rating: "4.8",
-      campusRole: "Batch 29 • Chemical Engineering"
-    },
-    createdAt: "8 hours ago",
-    timeAgo: "8 hours ago",
-    isLiked: false
-  },
-  {
-    id: "item-7",
-    title: "iPad Air 4th Gen 64GB with Apple Pencil 2",
-    subtitle: "Space Gray • Paper-Feel Screen Protector Applied",
-    price: 88000,
-    size: "64GB",
-    categoryId: "electronics",
-    categoryName: "Tech & Gadgets",
-    condition: "Used - Like New",
-    isNew: false,
-    campusLocation: "Raju Cafe Quad",
-    image: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=700&q=80",
-    description: "93% battery health. Perfect for digital notes in GoodNotes and PDF textbook annotations across all lecture halls. Original Apple Pencil 2 included with magnetic charging.",
-    seller: {
-      name: "Zainab Noor",
-      email: "zainab.noor@giki.edu.pk",
-      phone: "+92 300 7711223",
-      avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
-      responseTime: "< 25 mins",
-      rating: "5.0",
-      campusRole: "Batch 31 • Artificial Intelligence"
-    },
-    createdAt: "12 hours ago",
-    timeAgo: "12 hours ago",
-    isLiked: true
-  },
-  {
-    id: "item-8",
-    title: "Rechargeable LED Study Lamp with 3 Light Modes",
-    subtitle: "Built-in 2400mAh Battery • Essential for Hostel Load Shedding",
-    price: 1800,
-    size: "Compact",
-    categoryId: "hostel-living",
-    categoryName: "Hostel Essentials",
-    condition: "New",
-    isNew: true,
-    campusLocation: "Girls Hostel (Hostel 11/12 Gate)",
-    image: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=700&q=80",
-    description: "Brand new in box. Type-C rechargeable lamp with flexible gooseneck. Lasts 6+ hours on a single charge so your night studying never stops during power cuts.",
-    seller: {
-      name: "Fatima Zahra",
-      email: "fatima.zahra@giki.edu.pk",
-      phone: "+92 334 5678901",
-      avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80",
-      responseTime: "< 15 mins",
-      rating: "4.9",
-      campusRole: "Batch 32 • Materials Engineering"
-    },
-    createdAt: "1 day ago",
-    timeAgo: "1 day ago",
-    isLiked: false
-  }
-];
+      name: item.seller_name,
+      contact: item.seller_contact
+    }
+  };
+}

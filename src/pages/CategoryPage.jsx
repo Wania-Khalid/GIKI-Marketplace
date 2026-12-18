@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, SlidersHorizontal, Shirt, BookOpen, Gamepad2, Laptop, Home, Bike, Grid, AlertCircle, RefreshCcw } from 'lucide-react';
 import { useMarketplace } from '../context/MarketplaceContext';
@@ -15,7 +15,20 @@ const iconMap = {
 
 export default function CategoryPage() {
   const { id } = useParams();
-  const { items, categories } = useMarketplace();
+  const {
+    items,
+    categories,
+    categoriesLoading,
+    categoriesError,
+    loadCategories,
+    itemsLoading,
+    itemsError,
+    loadItems
+  } = useMarketplace();
+
+  useEffect(() => {
+    if (id) loadItems(id);
+  }, [id]);
 
   const currentCategory = categories.find((c) => c.id === id);
 
@@ -45,6 +58,28 @@ export default function CategoryPage() {
       return 0;
     });
   }, [items, id, selectedCondition, sortBy, maxPrice]);
+
+  if (categoriesLoading || (itemsLoading && !currentCategory)) {
+    return <div className="py-16 text-center text-sm text-navy-secondary">Loading marketplace category...</div>;
+  }
+
+  if (categoriesError) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-sm text-status-error font-semibold">{categoriesError}</p>
+        <button
+          type="button"
+          onClick={loadCategories}
+          className="mt-4 inline-flex px-5 py-2.5 bg-brand text-white text-sm font-semibold rounded-full"
+        >
+          Retry loading categories
+        </button>
+        <Link to="/" className="mt-4 inline-flex px-5 py-2.5 bg-brand text-white text-sm font-semibold rounded-full">
+          Return to Marketplace
+        </Link>
+      </div>
+    );
+  }
 
   if (!currentCategory) {
     return (
@@ -96,7 +131,7 @@ export default function CategoryPage() {
               </span>
             </div>
             <p className="text-xs sm:text-sm text-navy-secondary mt-1 max-w-xl">
-              {currentCategory.description}. Verified GIKI student listings for direct campus handoff.
+              {currentCategory.description}.
             </p>
           </div>
         </div>
@@ -203,7 +238,22 @@ export default function CategoryPage() {
       </div>
 
       {/* Items Grid */}
-      {categoryItems.length > 0 ? (
+      {itemsLoading ? (
+        <div className="p-12 text-center rounded-3xl bg-surface border border-subtle-border shadow-card text-sm text-navy-secondary">
+          Loading listings...
+        </div>
+      ) : itemsError ? (
+        <div className="p-8 text-center rounded-3xl bg-surface border border-subtle-border shadow-card">
+          <p className="text-sm text-status-error font-semibold">{itemsError}</p>
+          <button
+            type="button"
+            onClick={() => loadItems(id)}
+            className="mt-4 px-4 py-2 bg-brand text-white text-xs font-bold rounded-full"
+          >
+            Try again
+          </button>
+        </div>
+      ) : categoryItems.length > 0 ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           {categoryItems.map((item) => (
             <ItemCard key={item.id} item={item} />

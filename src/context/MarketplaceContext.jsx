@@ -1,48 +1,65 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { initialItems, categories } from '../data';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createItem, getCategories, getItems } from '../api/marketplace';
 
 const MarketplaceContext = createContext();
 
 export function MarketplaceProvider({ children }) {
-  const [items, setItems] = useState(() => {
-    const saved = localStorage.getItem('giki_mart_items_v2');
-    return saved ? JSON.parse(saved) : initialItems;
-  });
-
+  const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState('');
+  const [itemsLoading, setItemsLoading] = useState(false);
+  const [itemsError, setItemsError] = useState('');
   const [savedItemIds, setSavedItemIds] = useState(() => {
     const saved = localStorage.getItem('giki_mart_saved_ids');
     return saved ? JSON.parse(saved) : [];
   });
-
   const [searchTerm, setSearchTerm] = useState('');
+  const itemsRequestId = useRef(0);
+
+  const loadCategories = useCallback(async () => {
+    setCategoriesLoading(true);
+    setCategoriesError('');
+    try {
+      setCategories(await getCategories());
+    } catch (error) {
+      setCategoriesError(error.message);
+    } finally {
+      setCategoriesLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem('giki_mart_items_v2', JSON.stringify(items));
-  }, [items]);
+    loadCategories();
+  }, [loadCategories]);
 
   useEffect(() => {
     localStorage.setItem('giki_mart_saved_ids', JSON.stringify(savedItemIds));
   }, [savedItemIds]);
 
-  const addItem = (newItem) => {
-    const itemWithDefaults = {
-      ...newItem,
-      id: `item-${Date.now()}`,
-      createdAt: 'Just now',
-      timeAgo: 'Just now',
-      isNew: newItem.condition === 'New',
-      seller: {
-        name: newItem.sellerName || 'Verified GIKian',
-        email: newItem.sellerEmail,
-        phone: newItem.sellerPhone || '+92 300 1234567',
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
-        responseTime: '< 30 mins',
-        rating: '5.0',
-        campusRole: 'GIKI Student • Verified Campus Member'
-      }
-    };
-    setItems((prev) => [itemWithDefaults, ...prev]);
-    return itemWithDefaults.id;
+  const loadItems = async (categorySlug) => {
+    const requestId = ++itemsRequestId.current;
+    setItemsLoading(true);
+    setItemsError('');
+
+    try {
+      const result = await getItems(categorySlug);
+      if (requestId === itemsRequestId.current) setItems(result);
+      return result;
+    } catch (error) {
+      if (requestId === itemsRequestId.current) setItemsError(error.message);
+      return null;
+    } finally {
+      if (requestId === itemsRequestId.current) setItemsLoading(false);
+    }
+  };
+
+  const addItem = async (newItem) => {
+    const result = await createItem(newItem);
+    if (result.item_id === undefined || result.item_id === null) {
+      throw new Error('The marketplace API did not return the new listing ID.');
+    }
+    return String(result.item_id);
   };
 
   const toggleSaveItem = (id, e) => {
@@ -59,6 +76,12 @@ export function MarketplaceProvider({ children }) {
       value={{
         items,
         categories,
+        categoriesLoading,
+        categoriesError,
+        loadCategories,
+        itemsLoading,
+        itemsError,
+        loadItems,
         addItem,
         savedItemIds,
         toggleSaveItem,

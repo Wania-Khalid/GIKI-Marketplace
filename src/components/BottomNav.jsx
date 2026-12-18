@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Compass, MessageSquare, User, Plus } from 'lucide-react';
+import { useMarketplace } from '../context/MarketplaceContext';
 
 export default function BottomNav() {
   const location = useLocation();
+  const { categories } = useMarketplace();
 
   const isHome = location.pathname === '/';
   const isCategory = location.pathname.startsWith('/category');
@@ -43,7 +45,7 @@ export default function BottomNav() {
           </Link>
 
           <Link
-            to="/category/books"
+            to={categories[0] ? `/category/${categories[0].id}` : '/'}
             title="GIKI Categories"
             className={`p-2 transition-colors ${
               isCategory ? 'text-brand font-bold' : 'text-navy-muted hover:text-navy'

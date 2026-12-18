@@ -1,29 +1,59 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
-  ArrowLeft, MapPin, Clock, ShieldCheck, Heart, 
-  MessageCircle, Share2, AlertTriangle 
+  ArrowLeft, Clock, Heart,
+  MessageCircle, Share2, AlertTriangle, PackageOpen, UserRound
 } from 'lucide-react';
 import { useMarketplace } from '../context/MarketplaceContext';
+import { getItem } from '../api/marketplace';
 import ItemCard from '../components/ItemCard';
 import SellerContactModal from '../components/SellerContactModal';
 
 export default function ItemDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { items, isItemSaved, toggleSaveItem } = useMarketplace();
+  const { items, itemsLoading, isItemSaved, toggleSaveItem } = useMarketplace();
   const [showContactModal, setShowContactModal] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [remoteResult, setRemoteResult] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
 
-  const item = items.find((i) => i.id === id);
+  const item = items.find((i) => i.id === id) || (remoteResult?.id === id ? remoteResult.item : null);
   const saved = item ? isItemSaved(item.id) || item.isLiked : false;
+
+  useEffect(() => {
+    if (items.some((entry) => entry.id === id)) return;
+
+    let active = true;
+    setDetailLoading(true);
+    setDetailError('');
+    getItem(id)
+      .then((result) => {
+        if (active) setRemoteResult({ id, item: result });
+      })
+      .catch((error) => {
+        if (active) setDetailError(error.message);
+      })
+      .finally(() => {
+        if (active) setDetailLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, items]);
+
+  if (!item && (detailLoading || itemsLoading)) {
+    return <div className="py-20 text-center text-sm text-navy-secondary">Loading listing...</div>;
+  }
 
   if (!item) {
     return (
       <div className="py-20 text-center">
         <h2 className="text-2xl font-bold text-navy">GIKI Listing Not Found</h2>
         <p className="text-sm text-navy-secondary mt-2">
-          This item may have been sold or removed by the student seller.
+          {detailError || 'This item may have been removed from the marketplace.'}
         </p>
         <Link
           to="/"
@@ -88,11 +118,7 @@ export default function ItemDetailPage() {
         {/* Left Column: Product Photo in Dribbble tinted container */}
         <div className="lg:col-span-7 space-y-4">
           <div className="relative rounded-3xl sm:rounded-4xl overflow-hidden bg-[#EEF2F7] border border-subtle-border/80 p-6 sm:p-10 flex items-center justify-center aspect-[4/3] w-full">
-            <img
-              src={item.image}
-              alt={item.title}
-              className="w-full h-full object-contain mix-blend-multiply"
-            />
+            <PackageOpen className="w-20 h-20 text-brand/60 stroke-[1.4]" />
             {item.isNew && (
               <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-surface text-brand text-xs font-bold shadow-xs">
                 NEW
@@ -100,14 +126,14 @@ export default function ItemDetailPage() {
             )}
           </div>
 
-          {/* GIKI Campus Handover Location */}
+          {/* Listing condition */}
           <div className="p-4 rounded-2xl bg-surface border border-subtle-border flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-brand-light text-brand flex items-center justify-center flex-shrink-0">
-              <MapPin className="w-5 h-5 stroke-[2]" />
+              <PackageOpen className="w-5 h-5 stroke-[2]" />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="text-xs text-navy-muted block">GIKI Meetup Spot</span>
-              <span className="text-sm font-bold text-navy truncate block">{item.campusLocation}</span>
+              <span className="text-xs text-navy-muted block">Condition</span>
+              <span className="text-sm font-bold text-navy truncate block">{item.condition}</span>
             </div>
           </div>
         </div>
@@ -131,22 +157,11 @@ export default function ItemDetailPage() {
               </span>
             </div>
 
-            {/* Title, Subtitle, Size & Price in PKR Rupees */}
+            {/* Title & Price in PKR Rupees */}
             <div>
-              <div className="flex items-start justify-between gap-2">
-                <h1 className="text-2xl sm:text-3xl font-bold text-navy leading-snug">
-                  {item.title}
-                </h1>
-                {item.size && (
-                  <span className="px-2.5 py-1 rounded-full bg-inset text-navy-secondary text-xs font-bold flex-shrink-0">
-                    {item.size}
-                  </span>
-                )}
-              </div>
-
-              {item.subtitle && (
-                <p className="text-sm text-navy-secondary mt-1">{item.subtitle}</p>
-              )}
+              <h1 className="text-2xl sm:text-3xl font-bold text-navy leading-snug">
+                {item.title}
+              </h1>
 
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="text-3xl sm:text-4xl font-bold text-navy">
@@ -173,10 +188,10 @@ export default function ItemDetailPage() {
                 className="w-full py-4 px-6 bg-brand hover:bg-brand-hover text-white text-base font-bold rounded-full shadow-glow transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2"
               >
                 <MessageCircle className="w-5 h-5" />
-                <span>Contact {item.seller.name.split(' ')[0]}</span>
+                <span>Contact {item.seller.name}</span>
               </button>
               <p className="text-[11px] text-navy-muted text-center mt-2.5">
-                Inspect in person at GIKI. Pay cash or Raast / Nayapay on handover.
+                Use the contact information provided by the seller to discuss this listing.
               </p>
             </div>
 
@@ -189,31 +204,17 @@ export default function ItemDetailPage() {
             </h3>
             
             <div className="flex items-center gap-3.5">
-              <img
-                src={item.seller.avatar}
-                alt={item.seller.name}
-                className="w-12 h-12 rounded-full object-cover border-2 border-brand-light"
-              />
+              <div
+                aria-hidden="true"
+                className="w-12 h-12 rounded-full bg-brand-light text-brand flex items-center justify-center border-2 border-brand-light"
+              >
+                <UserRound className="w-6 h-6" />
+              </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-navy text-sm truncate">{item.seller.name}</span>
-                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-brand-light text-brand text-[10px] font-bold">
-                    <ShieldCheck className="w-3 h-3" />
-                    GIKian
-                  </span>
                 </div>
-                <p className="text-xs text-navy-secondary truncate mt-0.5">{item.seller.campusRole}</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
-              <div className="p-2.5 rounded-2xl bg-canvas border border-subtle-border text-center">
-                <span className="text-navy-muted block text-[11px]">Seller Rating</span>
-                <span className="font-bold text-navy text-sm">{item.seller.rating} ★</span>
-              </div>
-              <div className="p-2.5 rounded-2xl bg-canvas border border-subtle-border text-center">
-                <span className="text-navy-muted block text-[11px]">Avg Response</span>
-                <span className="font-bold text-brand text-sm">{item.seller.responseTime}</span>
+                <p className="text-xs text-navy-secondary truncate mt-0.5">{item.seller.contact}</p>
               </div>
             </div>
           </div>
@@ -222,7 +223,7 @@ export default function ItemDetailPage() {
           <div className="p-4 rounded-2xl bg-status-amberLight/40 border border-status-amber/20 flex items-start gap-2.5 text-xs text-navy-secondary">
             <AlertTriangle className="w-4 h-4 text-status-amber flex-shrink-0 mt-0.5" />
             <span>
-              Always meet at common campus spots like TUC Cafe, Central Library, or outside the hostel gate.
+              Contact the seller directly to arrange a safe handover.
             </span>
           </div>
 

@@ -1,48 +1,36 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
-  PlusCircle, AlertCircle, Image as ImageIcon, CheckCircle2, 
+  PlusCircle, AlertCircle, CheckCircle2,
   Sparkles, ArrowLeft, ShieldCheck 
 } from 'lucide-react';
 import { useMarketplace } from '../context/MarketplaceContext';
 
-const PRESET_IMAGES = [
-  { label: 'Casio Calculator', url: 'https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?auto=format&fit=crop&w=700&q=80' },
-  { label: 'GIKI Hoodie / Wear', url: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=700&q=80' },
-  { label: 'Mountain Bike / Cycle', url: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=700&q=80' },
-  { label: 'Engineering Textbook', url: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=700&q=80' },
-  { label: 'Arduino / Lab Kit', url: 'https://images.unsplash.com/photo-1553406830-ef2513450d76?auto=format&fit=crop&w=700&q=80' },
-  { label: 'Hostel Fridge / Cooler', url: 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=700&q=80' }
-];
-
 export default function SellPage() {
   const navigate = useNavigate();
-  const { categories, addItem } = useMarketplace();
+  const { categories, categoriesLoading, categoriesError, loadCategories, addItem } = useMarketplace();
 
   // Form State
   const [formData, setFormData] = useState({
     title: '',
-    subtitle: '',
-    categoryId: 'electronics',
+    categoryId: '',
     price: '',
-    size: 'Standard',
-    condition: 'Used - Like New',
-    campusLocation: '',
-    image: '',
+    condition: 'Good',
     description: '',
     sellerName: '',
-    sellerEmail: '',
-    sellerPhone: ''
+    sellerContact: ''
   });
 
   // Errors State
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    setSubmitError('');
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: null }));
     }
@@ -53,50 +41,34 @@ export default function SellPage() {
 
     if (!formData.title.trim()) {
       newErrors.title = 'Item title is required';
-    } else if (formData.title.trim().length < 4) {
-      newErrors.title = 'Title must be at least 4 characters long';
     }
 
     if (!formData.categoryId) {
       newErrors.categoryId = 'Please select a GIKI category';
     }
 
-    if (!formData.price) {
+    if (formData.price === '') {
       newErrors.price = 'Price is required in Rupees';
-    } else if (isNaN(Number(formData.price)) || Number(formData.price) <= 0) {
-      newErrors.price = 'Enter a valid price in PKR greater than Rs. 0';
-    }
-
-    if (!formData.campusLocation.trim()) {
-      newErrors.campusLocation = 'GIKI pickup spot is required (e.g. Hostel 4, TUC, Central Library)';
-    }
-
-    if (!formData.image.trim()) {
-      newErrors.image = 'An image URL or preset selection is required';
-    } else if (!formData.image.startsWith('http')) {
-      newErrors.image = 'Please enter a valid image URL (starts with http/https)';
+    } else if (isNaN(Number(formData.price)) || Number(formData.price) < 0) {
+      newErrors.price = 'Enter a valid price in PKR of Rs. 0 or more';
     }
 
     if (!formData.description.trim()) {
       newErrors.description = 'Please describe the item condition and features';
-    } else if (formData.description.trim().length < 15) {
-      newErrors.description = 'Description should be at least 15 characters';
     }
 
     if (!formData.sellerName.trim()) {
       newErrors.sellerName = 'Your name is required';
     }
 
-    if (!formData.sellerEmail.trim()) {
-      newErrors.sellerEmail = 'Your student email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.sellerEmail)) {
-      newErrors.sellerEmail = 'Please provide a valid email (e.g. u2021123@giki.edu.pk)';
+    if (!formData.sellerContact.trim()) {
+      newErrors.sellerContact = 'Your contact information is required';
     }
 
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validate();
 
@@ -108,34 +80,25 @@ export default function SellPage() {
 
     setIsSubmitting(true);
 
-    const selectedCategory = categories.find((c) => c.id === formData.categoryId);
-
-    const newItemData = {
+    const listing = {
       title: formData.title.trim(),
-      subtitle: formData.subtitle.trim(),
-      categoryId: formData.categoryId,
-      categoryName: selectedCategory ? selectedCategory.name : 'General',
-      price: Number(formData.price),
-      size: formData.size.trim(),
-      condition: formData.condition,
-      isNew: formData.condition === 'New',
-      campusLocation: formData.campusLocation.trim(),
-      image: formData.image.trim(),
       description: formData.description.trim(),
-      sellerName: formData.sellerName.trim(),
-      sellerEmail: formData.sellerEmail.trim(),
-      sellerPhone: formData.sellerPhone.trim() || '+92 300 1234567',
-      timeAgo: 'Just now'
+      price: Number(formData.price),
+      category_id: Number(formData.categoryId),
+      condition: formData.condition,
+      seller_name: formData.sellerName.trim(),
+      seller_contact: formData.sellerContact.trim()
     };
 
-    setTimeout(() => {
-      const newId = addItem(newItemData);
+    try {
+      const newId = await addItem(listing);
       setIsSubmitting(false);
       setSubmittedSuccess(true);
-      setTimeout(() => {
-        navigate(`/item/${newId}`);
-      }, 1200);
-    }, 400);
+      navigate(`/item/${newId}`);
+    } catch (error) {
+      setIsSubmitting(false);
+      setSubmitError(error.message);
+    }
   };
 
   return (
@@ -162,7 +125,7 @@ export default function SellPage() {
             Post an Item in GIKI
           </h1>
           <p className="text-xs sm:text-sm text-navy-secondary mt-1">
-            Sell to fellow GIKians in Pakistani Rupees (PKR) with instant campus handover.
+            Share a listing with its price, condition, and seller contact information.
           </p>
         </div>
 
@@ -211,21 +174,6 @@ export default function SellPage() {
           )}
         </div>
 
-        {/* Subtitle / Model */}
-        <div>
-          <label className="block text-xs font-bold text-navy mb-1.5">
-            Subtitle / Specs <span className="text-navy-muted font-normal">(Optional)</span>
-          </label>
-          <input
-            type="text"
-            name="subtitle"
-            placeholder="e.g. GIKI Approved • Solar + Battery"
-            value={formData.subtitle}
-            onChange={handleChange}
-            className="w-full px-4 py-3 rounded-2xl border border-subtle-border text-sm text-navy bg-canvas focus:bg-white focus:border-brand focus:outline-none transition-all"
-          />
-        </div>
-
         {/* Category & Condition */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -236,14 +184,30 @@ export default function SellPage() {
               name="categoryId"
               value={formData.categoryId}
               onChange={handleChange}
+              disabled={categoriesLoading || !!categoriesError}
               className="w-full px-4 py-3 rounded-2xl border border-subtle-border text-sm text-navy bg-canvas focus:bg-white focus:border-brand focus:outline-none transition-all cursor-pointer"
             >
+              <option value="" disabled>Select a category</option>
               {categories.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.apiId}>
                   {c.name}
                 </option>
               ))}
             </select>
+            {errors.categoryId && (
+              <p className="flex items-center gap-1 text-xs text-status-error font-semibold mt-1.5">
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>{errors.categoryId}</span>
+              </p>
+            )}
+            {categoriesError && (
+              <div className="mt-1.5">
+                <p className="text-xs text-status-error font-semibold">{categoriesError}</p>
+                <button type="button" onClick={loadCategories} className="text-xs font-bold text-brand mt-1">
+                  Retry loading categories
+                </button>
+              </div>
+            )}
           </div>
 
           <div>
@@ -256,17 +220,16 @@ export default function SellPage() {
               onChange={handleChange}
               className="w-full px-4 py-3 rounded-2xl border border-subtle-border text-sm text-navy bg-canvas focus:bg-white focus:border-brand focus:outline-none transition-all cursor-pointer"
             >
-              <option value="New">New (Unused / With Tags)</option>
-              <option value="Used - Like New">Used - Like New</option>
-              <option value="Used - Good">Used - Good</option>
-              <option value="Used - Fair">Used - Fair</option>
+              <option value="New">New</option>
+              <option value="Like New">Like New</option>
+              <option value="Good">Good</option>
+              <option value="Fair">Fair</option>
             </select>
           </div>
         </div>
 
-        {/* Price in PKR Rupees & Size */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+        {/* Price in PKR Rupees */}
+        <div>
             <label className="block text-xs font-bold text-navy mb-1.5">
               Price (PKR Rupees) <span className="text-status-error">*</span>
             </label>
@@ -275,6 +238,8 @@ export default function SellPage() {
               <input
                 type="number"
                 name="price"
+                min="0"
+                step="any"
                 placeholder="4500"
                 value={formData.price}
                 onChange={handleChange}
@@ -291,46 +256,6 @@ export default function SellPage() {
                 <span>{errors.price}</span>
               </p>
             )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-navy mb-1.5">
-              Size / Dimensions <span className="text-navy-muted font-normal">(e.g. L, 26 Inch, Standard)</span>
-            </label>
-            <input
-              type="text"
-              name="size"
-              placeholder="e.g. Standard"
-              value={formData.size}
-              onChange={handleChange}
-              className="w-full px-4 py-3 rounded-2xl border border-subtle-border text-sm text-navy bg-canvas focus:bg-white focus:border-brand focus:outline-none transition-all"
-            />
-          </div>
-        </div>
-
-        {/* GIKI Campus Meetup Location */}
-        <div>
-          <label className="block text-xs font-bold text-navy mb-1.5">
-            GIKI Meetup Location <span className="text-status-error">*</span>
-          </label>
-          <input
-            type="text"
-            name="campusLocation"
-            placeholder="e.g. Hostel 4 Quad, TUC Cafe, Central Library"
-            value={formData.campusLocation}
-            onChange={handleChange}
-            className={`w-full px-4 py-3 rounded-2xl border text-sm text-navy bg-canvas focus:bg-white focus:outline-none transition-all ${
-              errors.campusLocation
-                ? 'border-status-error focus:ring-1 focus:ring-status-error'
-                : 'border-subtle-border focus:border-brand'
-            }`}
-          />
-          {errors.campusLocation && (
-            <p className="flex items-center gap-1 text-xs text-status-error font-semibold mt-1.5">
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>{errors.campusLocation}</span>
-            </p>
-          )}
         </div>
 
         {/* Description */}
@@ -358,75 +283,10 @@ export default function SellPage() {
           )}
         </div>
 
-        {/* Photo Image URL & Presets */}
-        <div className="space-y-3 pt-2 border-t border-subtle-border">
-          <label className="block text-xs font-bold text-navy">
-            Product Photo <span className="text-status-error">*</span>
-          </label>
-          <input
-            type="url"
-            name="image"
-            placeholder="Paste image URL (https://...)"
-            value={formData.image}
-            onChange={handleChange}
-            className={`w-full px-4 py-3 rounded-2xl border text-sm text-navy bg-canvas focus:bg-white focus:outline-none transition-all ${
-              errors.image
-                ? 'border-status-error focus:ring-1 focus:ring-status-error'
-                : 'border-subtle-border focus:border-brand'
-            }`}
-          />
-          {errors.image && (
-            <p className="flex items-center gap-1 text-xs text-status-error font-semibold mt-1.5">
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>{errors.image}</span>
-            </p>
-          )}
-
-          {/* Quick presets */}
-          <div>
-            <span className="text-[11px] text-navy-muted block mb-2 font-medium">Or pick a GIKI item preset:</span>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {PRESET_IMAGES.map((preset, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  onClick={() => {
-                    setFormData((prev) => ({ ...prev, image: preset.url }));
-                    if (errors.image) setErrors((prev) => ({ ...prev, image: null }));
-                  }}
-                  className={`p-2 rounded-xl text-xs font-medium text-left border flex items-center gap-2 transition-all ${
-                    formData.image === preset.url
-                      ? 'border-brand bg-brand-light text-brand font-bold'
-                      : 'border-subtle-border bg-canvas text-navy-secondary hover:border-brand/40'
-                  }`}
-                >
-                  <ImageIcon className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="truncate">{preset.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {formData.image && (
-            <div className="mt-3 p-3 rounded-2xl bg-canvas border border-subtle-border flex items-center gap-3">
-              <img
-                src={formData.image}
-                alt="Preview"
-                className="w-14 h-14 rounded-xl object-cover bg-white"
-                onError={(e) => { e.target.style.display = 'none'; }}
-              />
-              <div className="text-xs">
-                <span className="font-bold text-navy block">Selected Photo</span>
-                <span className="text-navy-muted truncate max-w-xs block">{formData.image}</span>
-              </div>
-            </div>
-          )}
-        </div>
-
         {/* Seller Info */}
         <div className="space-y-4 pt-2 border-t border-subtle-border">
           <h3 className="text-xs font-bold uppercase tracking-wider text-navy-muted">
-            GIKI Seller Contact
+            Seller Contact
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -456,59 +316,48 @@ export default function SellPage() {
 
             <div>
               <label className="block text-xs font-bold text-navy mb-1.5">
-                GIKI Student Email <span className="text-status-error">*</span>
+                Contact Information <span className="text-status-error">*</span>
               </label>
               <input
-                type="email"
-                name="sellerEmail"
-                placeholder="e.g. u2021123@giki.edu.pk"
-                value={formData.sellerEmail}
+                type="text"
+                name="sellerContact"
+                placeholder="Email address or phone number"
+                value={formData.sellerContact}
                 onChange={handleChange}
                 className={`w-full px-4 py-3 rounded-2xl border text-sm text-navy bg-canvas focus:bg-white focus:outline-none transition-all ${
-                  errors.sellerEmail
+                  errors.sellerContact
                     ? 'border-status-error focus:ring-1 focus:ring-status-error'
                     : 'border-subtle-border focus:border-brand'
                 }`}
               />
-              {errors.sellerEmail && (
+              {errors.sellerContact && (
                 <p className="flex items-center gap-1 text-xs text-status-error font-semibold mt-1.5">
                   <AlertCircle className="w-3.5 h-3.5" />
-                  <span>{errors.sellerEmail}</span>
+                  <span>{errors.sellerContact}</span>
                 </p>
               )}
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-navy mb-1.5">
-              WhatsApp / Phone Number <span className="text-navy-muted font-normal">(Optional, for fast hostel coordination)</span>
-            </label>
-            <input
-              type="tel"
-              name="sellerPhone"
-              placeholder="+92 300 1234567"
-              value={formData.sellerPhone}
-              onChange={handleChange}
-              className="w-full px-4 py-3 rounded-2xl border border-subtle-border text-sm text-navy bg-canvas focus:bg-white focus:border-brand focus:outline-none transition-all"
-            />
           </div>
         </div>
 
         {/* Submit Button */}
         <div className="pt-4 border-t border-subtle-border flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs text-navy-muted">
-            All GIKI listings are free for hostel & campus students.
+            Listings are published to the Student Marketplace.
           </p>
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || categoriesLoading || !!categoriesError}
             className="w-full sm:w-auto px-8 py-3.5 bg-brand hover:bg-brand-hover text-white text-sm font-bold rounded-full shadow-glow transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>{isSubmitting ? 'Publishing...' : 'Publish in GIKI'}</span>
+            <span>{isSubmitting ? 'Publishing...' : 'Publish Listing'}</span>
           </button>
         </div>
+        {submitError && (
+          <p role="alert" className="text-sm text-status-error font-semibold">{submitError}</p>
+        )}
 
       </form>
 

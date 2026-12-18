@@ -1,8 +1,11 @@
 import React from 'react';
-import { ShoppingBag, ShieldCheck, HeartHandshake, MapPin } from 'lucide-react';
+import { ShoppingBag, HeartHandshake, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useMarketplace } from '../context/MarketplaceContext';
 
 export default function Footer() {
+  const { categories } = useMarketplace();
+
   return (
     <footer className="bg-surface border-t border-subtle-border mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -19,15 +22,15 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-sm text-navy-secondary max-w-sm leading-relaxed">
-              The verified peer-to-peer marketplace for Ghulam Ishaq Khan Institute (GIKI) students. Safely buy and sell textbooks, calculators, hostel room appliances, and batch gear across all hostels in Pakistani Rupees (PKR).
+              A peer-to-peer marketplace for Ghulam Ishaq Khan Institute (GIKI) students. Browse listings, compare prices, and contact sellers directly.
             </p>
             <div className="flex items-center gap-4 text-xs text-navy-muted pt-2">
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-brand" /> GIKI Verified Network
+                <ShoppingBag className="w-4 h-4 text-brand" /> Marketplace Listings
               </span>
               <span>•</span>
               <span className="flex items-center gap-1.5">
-                <HeartHandshake className="w-4 h-4 text-brand" /> Zero Commission
+                <HeartHandshake className="w-4 h-4 text-brand" /> Direct Seller Contact
               </span>
             </div>
           </div>
@@ -35,18 +38,13 @@ export default function Footer() {
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-navy mb-4">GIKI Categories</h4>
             <ul className="space-y-2.5 text-sm text-navy-secondary">
-              <li>
-                <Link to="/category/books" className="hover:text-brand transition-colors">Textbooks & Course Guides</Link>
-              </li>
-              <li>
-                <Link to="/category/electronics" className="hover:text-brand transition-colors">Scientific Calculators & Tech</Link>
-              </li>
-              <li>
-                <Link to="/category/hostel-living" className="hover:text-brand transition-colors">Hostel Room Essentials</Link>
-              </li>
-              <li>
-                <Link to="/category/clothing" className="hover:text-brand transition-colors">Batch Hoodies & Campus Wear</Link>
-              </li>
+              {categories.map((category) => (
+                <li key={category.id}>
+                  <Link to={`/category/${category.id}`} className="hover:text-brand transition-colors">
+                    {category.name}
+                  </Link>
+                </li>
+              ))}
               <li>
                 <Link to="/sell" className="hover:text-brand transition-colors">Post an Item for Sale</Link>
               </li>
@@ -54,13 +52,13 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-navy mb-4">Campus Exchange Zones</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-navy mb-4">Seller Contact</h4>
             <div className="p-3.5 rounded-2xl bg-canvas border border-subtle-border space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
-                <MapPin className="w-3.5 h-3.5 text-brand" /> Recommended Handover Spots
+                <MapPin className="w-3.5 h-3.5 text-brand" /> Arrange handover directly
               </div>
               <p className="text-xs text-navy-secondary leading-normal">
-                TUC Cafe, Central Library Quad, Raju Cafe, or daytime hostel gate. No courier fees—direct GIKian handovers.
+                Use the contact information on each listing to coordinate with the seller.
               </p>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, SlidersHorizontal, RefreshCcw } from 'lucide-react';
 import { useMarketplace } from '../context/MarketplaceContext';
@@ -7,7 +7,20 @@ import CategoryTile from '../components/CategoryTile';
 import ItemCard from '../components/ItemCard';
 
 export default function Home() {
-  const { items, categories, searchTerm } = useMarketplace();
+  const {
+    items,
+    categories,
+    categoriesError,
+    loadCategories,
+    searchTerm,
+    loadItems,
+    itemsLoading,
+    itemsError
+  } = useMarketplace();
+
+  useEffect(() => {
+    loadItems();
+  }, []);
 
   // Filters
   const [selectedCondition, setSelectedCondition] = useState('all'); // 'all', 'new', 'used'
@@ -23,8 +36,7 @@ export default function Home() {
         const matchesTitle = item.title.toLowerCase().includes(query);
         const matchesDesc = item.description?.toLowerCase().includes(query);
         const matchesCat = item.categoryName?.toLowerCase().includes(query);
-        const matchesLoc = item.campusLocation?.toLowerCase().includes(query);
-        if (!matchesTitle && !matchesDesc && !matchesCat && !matchesLoc) return false;
+        if (!matchesTitle && !matchesDesc && !matchesCat) return false;
       }
 
       // Condition filter
@@ -70,11 +82,24 @@ export default function Home() {
         </div>
 
         {/* Category Horizontal Row / Grid */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-4 overflow-x-auto scrollbar-none pb-2">
-          {categories.map((category) => (
-            <CategoryTile key={category.id} category={category} />
-          ))}
-        </div>
+        {categoriesError ? (
+          <div className="p-5 rounded-2xl bg-surface border border-subtle-border">
+            <p className="text-sm text-status-error font-semibold">{categoriesError}</p>
+            <button
+              type="button"
+              onClick={loadCategories}
+              className="mt-3 px-4 py-2 bg-brand text-white text-xs font-bold rounded-full"
+            >
+              Retry loading categories
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-4 overflow-x-auto scrollbar-none pb-2">
+            {categories.map((category) => (
+              <CategoryTile key={category.id} category={category} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 3. Recently Added Items Section */}
@@ -159,7 +184,22 @@ export default function Home() {
         </div>
 
         {/* 2-column on mobile, 4-column on desktop matching Dribbble shot */}
-        {filteredItems.length > 0 ? (
+        {itemsLoading ? (
+          <div className="p-12 text-center rounded-3xl bg-surface border border-subtle-border shadow-card text-sm text-navy-secondary">
+            Loading marketplace listings...
+          </div>
+        ) : itemsError ? (
+          <div className="p-8 text-center rounded-3xl bg-surface border border-subtle-border shadow-card">
+            <p className="text-sm text-status-error font-semibold">{itemsError}</p>
+            <button
+              type="button"
+              onClick={() => loadItems()}
+              className="mt-4 px-4 py-2 bg-brand text-white text-xs font-bold rounded-full"
+            >
+              Try again
+            </button>
+          </div>
+        ) : filteredItems.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
             {filteredItems.map((item) => (
               <ItemCard key={item.id} item={item} />
